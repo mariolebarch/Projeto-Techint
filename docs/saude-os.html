@@ -3076,7 +3076,16 @@ document.getElementById('export-download-btn').addEventListener('click', ()=>{
    (etl/etl_saude_os.py) — mantém os dois em sincronia se a planilha mudar. */
 function cleanStrImport(v){ if(v===undefined||v===null||v==='') return null; return String(v).replace(/\s+/g,' ').trim(); }
 function cleanPeriodoImport(v){ const c = cleanStrImport(v); return c ? c.replace(/'+$/,'') : c; }
-function numImport(v){ return (typeof v === 'number' && !isNaN(v)) ? v : 0; }
+function numImport(v){
+  // Algumas colunas de HH (ex.: "HH CONS." da aba "4 - APROPRIAÇÃO")
+  // vêm formatadas como hora (h:mm:ss) em vez de número puro — o Excel
+  // grava isso como data/hora (1899-12-31 + horário), e o XLSX.read com
+  // cellDates:true entrega um objeto Date em vez de number. Sem esse
+  // tratamento, numImport descartava a célula (retornava 0) e a leitura
+  // caía para outra coluna errada.
+  if(v instanceof Date){ if(isNaN(v.getTime())) return 0; return v.getUTCHours() + v.getUTCMinutes()/60 + v.getUTCSeconds()/3600; }
+  return (typeof v === 'number' && !isNaN(v)) ? v : 0;
+}
 function osNumImport(v){
   if(typeof v === 'number' && !isNaN(v)) return Math.trunc(v);
   if(typeof v === 'string'){ const m = v.match(/\d+/); if(m) return parseInt(m[0], 10); }
@@ -3287,8 +3296,14 @@ function parseWorkbookToBundleSaudeOs(wb){
     }
     return {byFunc, byOs, rows};
   }
-  // "4 - APROPRIAÇÃO": OS=col L, HH=col T, Função=col AD, Data=col D
-  const aproScan = scanFixedCols('4 - APROPRIAÇÃO', 12, 30, 20, 4);
+  // "4 - APROPRIAÇÃO": OS=col L, HH=col X ("HH CONS."), Função=col AD, Data=col D.
+  // A coluna T ("Horas_") NÃO é usada: ela repete o total do dia (HH TOTAL
+  // DIA) em TODAS as linhas da mesma pessoa/dia, uma linha por tipo de hora
+  // (HN/HE50/HN20...), quando o dia é repartido entre mais de uma taxa. Já
+  // a coluna X traz o HH realmente consumido naquele tipo (ex.: só os 0:50
+  // de hora extra, não o dia inteiro de novo) — somar a T fazia o HH da OS
+  // (e de cada função) ser contado em dobro/triplo nos dias com hora extra.
+  const aproScan = scanFixedCols('4 - APROPRIAÇÃO', 12, 30, 24, 4);
   // "5 - PLAN SGE_MOBILE": OS=col S, HH=col J, Função=col AE, Data=col B
   const mobScan = scanFixedCols('5 - PLAN SGE_MOBILE', 19, 31, 10, 2);
   const provApropriacao = aproScan.byFunc, provMobile = mobScan.byFunc;
