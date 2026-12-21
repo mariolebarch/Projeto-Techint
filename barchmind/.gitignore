@@ -1,0 +1,6 @@
+# BarchMind: planilhas de exemplo (fictícias) e imagens de divulgação SÃO versionadas.
+!dados-exemplo/*.xlsx
+!docs-img/*.png
+bundle*.json
+node_modules/
+__pycache__/
