@@ -9,7 +9,7 @@ Ordens de Serviço — e mostram onde a obra está desviando do planejado.
 > contratos, valores, cliente "Delta Siderurgia") são **100% fictícios**,
 > gerados para fins de portfólio.
 
-🔗 **Demo ao vivo:** https://mariolebarch.github.io/BarchMind/
+🔗 **Demo ao vivo:** https://mariolebarch.github.io/Dash_BarchMind/
 
 ![Página inicial](docs-img/home.png)
 
